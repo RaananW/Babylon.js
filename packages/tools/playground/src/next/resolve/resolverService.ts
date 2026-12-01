@@ -1,7 +1,7 @@
 import { type IDisposable } from "core/index";
 import { type ServiceDefinition } from "shared-ui-components/modularTool/modularity/serviceDefinition";
 
-import { ResolverServiceIdentity, type IExecutionSnapshot, type IPlaygroundDocument, type IResolverService, type IRunError } from "../contracts";
+import { ResolverServiceIdentity, type DeepReadonly, type IExecutionSnapshot, type IPlaygroundDocument, type IResolverService, type IRunError } from "../contracts";
 import { ResolveDependenciesAsync, type IResolutionOptions, type PackageVersionResolver } from "./resolutionPolicy";
 import { CreateWorkerCompiler, type IModuleCompiler } from "./workerCompiler";
 
@@ -36,7 +36,7 @@ export class ResolverService implements IResolverService, IDisposable {
         private readonly _options: Readonly<IResolutionOptions> = {}
     ) {}
 
-    public async createSnapshotAsync(document: Readonly<IPlaygroundDocument>, signal?: AbortSignal): Promise<IExecutionSnapshot> {
+    public async createSnapshotAsync(document: DeepReadonly<IPlaygroundDocument>, signal?: AbortSignal): Promise<IExecutionSnapshot> {
         let compiled;
         try {
             compiled = await this._compiler.compileAsync(document.files, signal);
@@ -49,7 +49,7 @@ export class ResolverService implements IResolverService, IDisposable {
             return {
                 runtime: document.runtime,
                 backend: document.backend,
-                framework: document.framework,
+                framework: { ...document.framework },
                 entry: document.entry,
                 modules: compiled.modules,
                 sourceMaps: compiled.sourceMaps,

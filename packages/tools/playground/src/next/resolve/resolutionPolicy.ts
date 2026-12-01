@@ -1,6 +1,6 @@
 import { init, parse } from "es-module-lexer";
 
-import { type IFrameworkPin, type IPlaygroundDocument, type IResolutionSnapshot, type IResolvedDependency } from "../contracts";
+import { type DeepReadonly, type IFrameworkPin, type IPlaygroundDocument, type IResolutionSnapshot, type IResolvedDependency } from "../contracts";
 
 /** Current resolver policy. Increment when generated URLs or pinning rules change. */
 export const ResolutionPolicyVersion = 1;
@@ -182,7 +182,7 @@ async function CollectImports(modules: Readonly<Record<string, string>>, files: 
  * @returns The import map and captured resolution snapshot.
  */
 export async function ResolveDependenciesAsync(
-    document: Readonly<IPlaygroundDocument>,
+    document: DeepReadonly<IPlaygroundDocument>,
     modules: Readonly<Record<string, string>>,
     resolvePackageVersion: PackageVersionResolver,
     options: Readonly<IResolutionOptions> = {},

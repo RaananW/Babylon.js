@@ -1,19 +1,17 @@
 import { expect, test } from "@playwright/test";
-import { getGlobalConfig } from "@tools/test-tools";
 
 const snapshot = process.env.SNAPSHOT ? "?snapshot=" + process.env.SNAPSHOT : "";
-const cdnPort = ":" + (process.env.CDN_PORT || 1337);
-const nextUrl = process.env.PLAYGROUND_BASE_URL
-    ? process.env.PLAYGROUND_BASE_URL.replace(/\/?$/, "/") + "next/index.html" + snapshot
-    : getGlobalConfig().baseUrl.replace(cdnPort, ":" + (process.env.PLAYGROUND_NEXT_PORT || 1339)) + "/next/index.html" + snapshot;
+const nextUrl =
+    process.env.PLAYGROUND_NEXT_URL ?? (process.env.PLAYGROUND_BASE_URL ? process.env.PLAYGROUND_BASE_URL.replace(/\/?$/, "/") + "next/index.html" + snapshot : undefined);
 
 test("Playground resolver worker loads with the preview", async ({ page }) => {
+    test.skip(!nextUrl, "Set PLAYGROUND_NEXT_URL or PLAYGROUND_BASE_URL to test the Playground preview.");
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
 
-    await page.goto(nextUrl, { waitUntil: "load" });
+    await page.goto(nextUrl!, { waitUntil: "load" });
 
-    await expect(page.getByTestId("playground-next-welcome")).toBeVisible({ timeout: 30000 });
+    await expect(page.locator("#root[data-playground-next-ready='true']")).toBeAttached({ timeout: 30000 });
     await expect.poll(async () => page.evaluate(() => performance.getEntriesByType("resource").some((entry) => entry.name.includes("compiler.worker")))).toBe(true);
     const workerUrl = await page.evaluate(() => performance.getEntriesByType("resource").find((entry) => entry.name.includes("compiler.worker"))!.name);
     const compilation = await page.evaluate(async (url) => {

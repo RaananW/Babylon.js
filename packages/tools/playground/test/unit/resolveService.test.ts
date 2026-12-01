@@ -139,11 +139,14 @@ describe("Playground resolver", () => {
         };
         const service = new ResolverService(compiler, async () => "1.0.0");
 
-        const snapshot = await service.createSnapshotAsync(document());
+        const source = document();
+        const snapshot = await service.createSnapshotAsync(source);
 
         expect(snapshot.sourceMaps?.["index.ts"]).toBe('{"version":3}');
         expect(snapshot.resolution.policyVersion).toBe(1);
         expect(snapshot.importMap["@babylonjs/core"]).toContain("/v9.38.0/");
+        snapshot.framework.version = "9.0.0";
+        expect(source.framework.version).toBe("9.38.0");
     });
 
     it("maps compiler failures to the compile phase", async () => {
