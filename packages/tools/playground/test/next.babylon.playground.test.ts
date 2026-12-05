@@ -36,15 +36,20 @@ test("Babylon ESM adapter renders with one core instance and lazy Inspector", as
     const coreUrl = `${bundleBaseUrl}babylon.esm.js`;
     const inspectorUrl = `${bundleBaseUrl}babylon.inspector-v2.esm.js`;
     const snapshotEsm = path.resolve(__dirname, "../../../..", ".snapshot/esm");
-    const [coreCode, inspectorCode] = await Promise.all([readFile(path.join(snapshotEsm, "babylon.esm.js")), readFile(path.join(snapshotEsm, "babylon.inspector-v2.esm.js"))]);
     const inspectorRequests: string[] = [];
     page.on("request", (request) => {
         if (request.url() === inspectorUrl) {
             inspectorRequests.push(request.url());
         }
     });
-    await page.route(coreUrl, (route) => route.fulfill({ contentType: "application/javascript", body: coreCode }));
-    await page.route(inspectorUrl, (route) => route.fulfill({ contentType: "application/javascript", body: inspectorCode }));
+    await page.route(`${bundleBaseUrl}**`, async (route) => {
+        const bundleName = decodeURIComponent(new URL(route.request().url()).pathname.slice(new URL(bundleBaseUrl).pathname.length));
+        if (!bundleName || path.basename(bundleName) !== bundleName) {
+            await route.abort();
+            return;
+        }
+        await route.fulfill({ contentType: "application/javascript", body: await readFile(path.join(snapshotEsm, bundleName)) });
+    });
     await page.route(hostUrl, (route) => route.fulfill({ contentType: "text/html", body: `<main></main><script type="module" src="/__babylon-esm-host.js"></script>` }));
     await page.route(`${origin}/__babylon-esm-host.js`, (route) => route.fulfill({ contentType: "application/javascript", body: hostCode }));
     await page.route(runnerUrl, (route) =>
@@ -115,8 +120,16 @@ test("Babylon ESM adapter renders with one core instance and lazy Inspector", as
 
     await page.evaluate(async () => await (window as IFixtureWindow).service.setInspectorVisibleAsync(true));
     await expect.poll(() => inspectorRequests.length).toBe(1);
+    await expect(frame.getByRole("tree", { name: "Scene Explorer Tree" })).toBeVisible();
+    await expect
+        .poll(async () => {
+            return await page.evaluate(() => (window as IFixtureWindow).service.errors);
+        })
+        .toEqual([]);
     await page.evaluate(async () => await (window as IFixtureWindow).service.setInspectorVisibleAsync(true));
     expect(inspectorRequests).toHaveLength(1);
+    await page.evaluate(async () => await (window as IFixtureWindow).service.setInspectorVisibleAsync(false));
+    await expect(frame.getByRole("tree", { name: "Scene Explorer Tree" })).toHaveCount(0);
     if (process.env.PLAYGROUND_ESM_SCREENSHOT) {
         await page.screenshot({ path: process.env.PLAYGROUND_ESM_SCREENSHOT });
     }
