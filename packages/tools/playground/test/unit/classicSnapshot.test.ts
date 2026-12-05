@@ -26,6 +26,8 @@ describe("classic Playground snapshot", () => {
         expect(entry).toContain('"source":"compiled classic source"');
         expect(entry).toContain("https://cdn.babylonjs.com/v9.38.0/babylon.js");
         expect(entry).toContain("https://cdn.babylonjs.com/v9.38.0/loaders/babylonjs.loaders.min.js");
+        expect(entry).not.toContain("ammo.js");
+        expect(entry).not.toContain("Assets.js");
         expect(Object.values(snapshot.resolution.dependencies).find(({ url }) => url.endsWith("/babylon.js"))).toEqual({
             specifier: expect.stringMatching(/^classic-script:/),
             url: "https://cdn.babylonjs.com/v9.38.0/babylon.js",
@@ -44,5 +46,16 @@ describe("classic Playground snapshot", () => {
 
     it("rejects non-exact stable framework versions", () => {
         expect(() => CreateClassicSnapshot(Document({ framework: { channel: "stable", version: "latest" } }), "source")).toThrow("requires an exact framework version");
+    });
+
+    it("includes optional legacy globals only when the source uses them", () => {
+        const snapshot = CreateClassicSnapshot(Document(), "new BABYLON.HavokPlugin(); new BABYLON.PolygonMeshBuilder(); Assets.meshes.box;");
+        const entry = snapshot.modules["index.js"];
+
+        expect(entry).toContain("HavokPhysics_umd.js");
+        expect(entry).toContain("earcut.min.js");
+        expect(entry).toContain("Assets.js");
+        expect(entry).not.toContain("ammo.js");
+        expect(entry).not.toContain("recast.js");
     });
 });
